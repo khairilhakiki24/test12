@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" id="meta-theme-color" content="#ea580c">
+    <title>MutasiHub - Sistem Mutasi Gudang Modern</title>
+    
+    <!-- FILE: source/assets/css/style.css START -->
+    <style>
+        :root {
+            --color-primary: #ea580c; /* Orange-600 Industrial/Gudang */
+        }
+        /* Webkit Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        
+        /* Animasi Kustom */
+        .btn-press { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .btn-press:active { transform: scale(0.95); }
+        @keyframes fadeSlideUp { 
+            0% { opacity: 0; transform: translateY(20px); } 
+            100% { opacity: 1; transform: translateY(0); } 
+        }
+        .animate-fade-up { animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        /* Navigasi Glassmorphism */
+        .glass-nav { 
+            background: rgba(255, 255, 255, 0.85); 
+            backdrop-filter: blur(20px); 
+            -webkit-backdrop-filter: blur(20px); 
+            border-top: 1px solid rgba(0,0,0,0.06); 
+        }
+        .dark .glass-nav { 
+            background: rgba(15, 23, 42, 0.85); 
+            border-top: 1px solid rgba(255,255,255,0.06); 
+        }
+        
+        /* Safe Area Padding untuk Desain Mobile */
+        .pb-safe { padding-bottom: calc(110px + env(safe-area-inset-bottom, 20px)) !important; }
+        
+        /* Dynamic Primary Background/Text utilities */
+        .bg-dynamic-primary { background-color: var(--color-primary) !important; }
+        .text-dynamic-primary { color: var(--color-primary) !important; }
+        .border-dynamic-primary { border-color: var(--color-primary) !important; }
+        .focus-ring-dynamic:focus { --tw-ring-color: var(--color-primary); }
+    </style>
+    <!-- FILE: source/assets/css/style.css END -->
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: 'var(--color-primary)', 
+                        darkBg: '#0F172A',
+                        darkSurface: '#1E293B',
+                        darkSurfaceMuted: '#334155'
+                    },
+                    boxShadow: {
+                        'soft': '0 12px 30px -10px rgba(0,0,0,0.04)',
+                        'premium': '0 20px 50px -12px rgba(0,0,0,0.1)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Pustaka Stabil -->
+    <link rel="manifest" href="./manifest.json">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- MENGGUNAKAN JSDELIVR UNTUK KECEPATAN & KESTABILAN IKON -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-darkBg dark:text-slate-200 font-sans h-screen flex overflow-hidden selection:bg-orange-500 selection:text-white">
+
+    <!-- 1. TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[70] flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4"></div>
+
+    <!-- 2. SIDEBAR DESKTOP -->
+    <aside class="hidden md:flex flex-col w-72 bg-white dark:bg-darkSurface border-r border-slate-200 dark:border-slate-800 shrink-0 shadow-soft">
+        <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-dynamic-primary flex items-center justify-center text-white shadow-md shadow-orange-500/30 overflow-hidden">
+                <img id="brand-logo-desktop" src="" class="w-full h-full object-cover hidden" alt="Logo">
+                <i id="brand-icon-desktop" data-lucide="package" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 id="brand-name-desktop" class="font-bold text-lg tracking-tight">MutasiHub</h1>
+                <p class="text-xs text-slate-400 dark:text-slate-500 font-medium">Sistem Mutasi Gudang</p>
+            </div>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+            <button onclick="switchTab('dashboard')" class="tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" data-tab="dashboard">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+            </button>
+            <button onclick="switchTab('mutasi')" class="tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" data-tab="mutasi">
+                <i data-lucide="arrow-left-right" class="w-5 h-5"></i> Mutasi Barang
+            </button>
+            <div class="pt-4 pb-2 px-4 text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Master Data</div>
+            <button onclick="switchTab('barang')" class="tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" data-tab="barang">
+                <i data-lucide="boxes" class="w-5 h-5"></i> Master Barang
+            </button>
+            <button onclick="switchTab('gudang')" class="tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" data-tab="gudang">
+                <i data-lucide="warehouse" class="w-5 h-5"></i> Master Cabang/Gudang
+            </button>
+            <button onclick="switchTab('kategori')" class="tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" data-tab="kategori">
+                <i data-lucide="tags" class="w-5 h-5"></i> Master Kategori
+            </button>
+            <div class="pt-4 pb-2 px-4 border-t border-slate-100 dark:border-slate-800 mt-4"></div>
+            <button onclick="switchTab('settings')" class="tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800" data-tab="settings">
+                <i data-lucide="settings" class="w-5 h-5"></i> Pengaturan App
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold">Administrator</p>
+                    <p class="text-[10px] text-emerald-500 flex items-center gap-1 font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> OFFLINE MODE
+                    </p>
+                </div>
+            </div>
+            <button onclick="toggleDarkMode()" class="btn-press p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all text-slate-600 dark:text-slate-400">
+                <i id="dark-mode-icon-desk" data-lucide="moon" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- BURGER MOBILE MENU DRAWER -->
+    <div id="mobile-drawer" class="fixed inset-0 z-40 md:hidden opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="drawer-backdrop" onclick="toggleMobileDrawer(false)" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div id="drawer-content" class="absolute left-0 top-0 bottom-0 w-80 bg-white dark:bg-darkSurface p-6 flex flex-col justify-between shadow-2xl transition-transform duration-300 transform -translate-x-full">
+            <div>
+                <div class="flex items-center justify-between pb-6 border-b border-slate-150 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-dynamic-primary flex items-center justify-center text-white">
+                            <i data-lucide="package" class="w-5 h-5"></i>
+                        </div>
+                        <h2 class="font-bold text-lg tracking-tight brand-name-text">MutasiHub</h2>
+                    </div>
+                    <button onclick="toggleMobileDrawer(false)" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <nav class="space-y-1 mt-6">
+                    <button onclick="switchTab('dashboard'); toggleMobileDrawer(false);" class="mobile-tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-400" data-mobile-tab="dashboard">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                    </button>
+                    <button onclick="switchTab('mutasi'); toggleMobileDrawer(false);" class="mobile-tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-400" data-mobile-tab="mutasi">
+                        <i data-lucide="arrow-left-right" class="w-5 h-5"></i> Mutasi Barang
+                    </button>
+                    <div class="py-2 px-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Master Data</div>
+                    <button onclick="switchTab('barang'); toggleMobileDrawer(false);" class="mobile-tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-400" data-mobile-tab="barang">
+                        <i data-lucide="boxes" class="w-5 h-5"></i> Master Barang
+                    </button>
+                    <button onclick="switchTab('gudang'); toggleMobileDrawer(false);" class="mobile-tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-400" data-mobile-tab="gudang">
+                        <i data-lucide="warehouse" class="w-5 h-5"></i> Master Cabang
+                    </button>
+                    <button onclick="switchTab('kategori'); toggleMobileDrawer(false);" class="mobile-tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-400" data-mobile-tab="kategori">
+                        <i data-lucide="tags" class="w-5 h-5"></i> Master Kategori
+                    </button>
+                </nav>
+            </div>
+            <div class="border-t border-slate-150 dark:border-slate-800 pt-6">
+                <button onclick="switchTab('settings'); toggleMobileDrawer(false);" class="mobile-tab-btn btn-press w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-400 mb-4" data-mobile-tab="settings">
+                    <i data-lucide="settings" class="w-5 h-5"></i> Pengaturan Aplikasi
+                </button>
+                <div class="flex items-center justify-between">
+                    <span class="text-xs text-slate-400 font-medium">Ubah Tema</span>
+                    <button onclick="toggleDarkMode()" class="btn-press px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-medium text-xs flex items-center gap-2">
+                        <i id="dark-mode-icon-mob" data-lucide="sun" class="w-4 h-4 text-amber-500"></i> Terang/Gelap
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MAIN CONTENT CONTAINER -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        <!-- TOP APP BAR -->
+        <header class="md:hidden flex items-center justify-between px-6 py-4 bg-white dark:bg-darkSurface border-b border-slate-200 dark:border-slate-800 shrink-0 relative z-20">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleMobileDrawer(true)" class="btn-press p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+                <span class="font-bold text-lg tracking-tight brand-name-text">MutasiHub</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-1 bg-emerald-50 dark:bg-emerald-900/30 text-[10px] text-emerald-500 font-extrabold rounded-lg">OFFLINE</span>
+            </div>
+        </header>
+
+        <!-- CORE ROUTED PAGES -->
+        <div class="flex-1 overflow-y-auto px-6 py-8 pb-safe md:pb-12" id="page-content">
+
+            <!-- PAGE: DASHBOARD -->
+            <section id="tab-dashboard" class="animate-fade-up space-y-8 hidden">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black md:text-3xl tracking-tight">Dashboard Ringkasan</h2>
+                        <p class="text-slate-400 dark:text-slate-500 text-sm mt-1">Metrik mutasi stok pergudangan real-time offline.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                    <div class="bg-white dark:bg-darkSurface p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Mutasi</span>
+                            <div class="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-900/30 text-orange-500 flex items-center justify-center">
+                                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="stat-total-mutasi" class="text-2xl md:text-3xl font-black">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-darkSurface p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status Transit</span>
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-500 flex items-center justify-center">
+                                <i data-lucide="truck" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="stat-transit-mutasi" class="text-2xl md:text-3xl font-black text-amber-500">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-darkSurface p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Barang</span>
+                            <div class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-900/30 text-sky-500 flex items-center justify-center">
+                                <i data-lucide="boxes" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="stat-total-barang" class="text-2xl md:text-3xl font-black">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-darkSurface p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Cabang</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-500 flex items-center justify-center">
+                                <i data-lucide="warehouse" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <p id="stat-total-gudang" class="text-2xl md:text-3xl font-black">0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white dark:bg-darkSurface p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft flex flex-col justify-between">
+                        <div><h3 class="font-bold text-base">Grafik Aktivitas Bulanan</h3></div>
+                        <div class="mt-4 h-64 relative w-full"><canvas id="chart-mutasi-aktivitas"></canvas></div>
+                    </div>
+                    <div class="bg-white dark:bg-darkSurface p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft flex flex-col justify-between">
+                        <div><h3 class="font-bold text-base">Distribusi Status Kiriman</h3></div>
+                        <div class="mt-4 h-64 flex items-center justify-center relative w-full"><canvas id="chart-mutasi-status"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: MUTASI BARANG -->
+            <section id="tab-mutasi" class="animate-fade-up space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black tracking-tight">Mutasi Antar Gudang</h2>
+                        <p class="text-slate-400 text-sm">Kelola arus transfer stok produk secara presisi.</p>
+                    </div>
+                    <button onclick="openMutationForm()" class="btn-press self-start px-5 py-3 rounded-xl bg-dynamic-primary text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-orange-500/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Buat Mutasi Baru
+                    </button>
+                </div>
+
+                <div class="bg-white dark:bg-darkSurface p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <div class="relative w-full md:w-80">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-450"><i data-lucide="search" class="w-4 h-4"></i></span>
+                        <input type="text" id="mutasi-search" oninput="debounceMutasiSearch()" class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none focus:ring-2 focus-ring-dynamic text-sm" placeholder="Cari Dokumen / Nama...">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        <select id="filter-mutasi-status" onchange="loadMutations()" class="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm">
+                            <option value="">Semua Status</option><option value="Transit">Transit</option><option value="Diterima">Diterima</option>
+                        </select>
+                        <select id="filter-gudang-asal" onchange="loadMutations()" class="flex-1 md:flex-none px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm">
+                            <option value="">Asal: Semua</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-darkSurface rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft overflow-hidden">
+                    <div class="hidden md:block overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-150 dark:border-slate-800 text-xs text-slate-400 font-bold uppercase tracking-wider">
+                                    <th class="p-4">No. Dokumen</th><th class="p-4">Tanggal</th><th class="p-4">Barang</th>
+                                    <th class="p-4">Asal / Tujuan</th><th class="p-4 text-center">Jumlah</th><th class="p-4">Total Nilai</th>
+                                    <th class="p-4 text-center">Status</th><th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mutasi-desktop-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="mutasi-mobile-cards" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+                    
+                    <div id="mutasi-empty-state" class="hidden py-16 text-center">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4"><i data-lucide="package-open" class="w-8 h-8 text-slate-400"></i></div>
+                        <p class="font-bold">Tidak Ada Data Mutasi</p>
+                    </div>
+
+                    <div class="p-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span id="mutasi-page-info" class="text-xs text-slate-400 font-medium">Halaman 1 dari 1</span>
+                        <div class="flex gap-2">
+                            <button onclick="prevMutasiPage()" class="btn-press px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Sebelumnya</button>
+                            <button onclick="nextMutasiPage()" class="btn-press px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">Berikutnya</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: MASTER BARANG -->
+            <section id="tab-barang" class="animate-fade-up space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black tracking-tight">Katalog Barang</h2>
+                        <p class="text-slate-400 text-sm">Daftar produk, estimasi harga satuan, dan stok.</p>
+                    </div>
+                    <button onclick="openBarangForm()" class="btn-press self-start px-5 py-3 rounded-xl bg-dynamic-primary text-white font-semibold text-sm flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Barang
+                    </button>
+                </div>
+
+                <div class="bg-white dark:bg-darkSurface p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <div class="relative w-full md:w-80">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-450"><i data-lucide="search" class="w-4 h-4"></i></span>
+                        <input type="text" id="barang-search" oninput="debounceBarangSearch()" class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none focus:ring-2 focus-ring-dynamic text-sm" placeholder="Cari Kode atau Nama...">
+                    </div>
+                    <div class="w-full md:w-auto">
+                        <select id="filter-barang-kategori" onchange="loadBarang()" class="w-full md:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm">
+                            <option value="">Semua Kategori</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-darkSurface rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft overflow-hidden">
+                    <div class="hidden md:block overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-150 dark:border-slate-800 text-xs text-slate-400 font-bold uppercase tracking-wider">
+                                    <th class="p-4">Kode Barang</th><th class="p-4">Nama Barang</th><th class="p-4">Kategori</th>
+                                    <th class="p-4 text-right">Nilai Satuan</th><th class="p-4 text-center">Stok</th><th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="barang-desktop-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="barang-mobile-cards" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+                    <div id="barang-empty-state" class="hidden py-16 text-center">
+                        <i data-lucide="box" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+                        <p class="font-bold">Barang Kosong</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PAGE: MASTER GUDANG / CABANG -->
+            <section id="tab-gudang" class="animate-fade-up space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black tracking-tight">Master Cabang / Gudang</h2>
+                        <p class="text-slate-400 text-sm">Atur lokasi pergudangan/cabang operasional.</p>
+                    </div>
+                    <button onclick="openGudangForm()" class="btn-press self-start px-5 py-3 rounded-xl bg-dynamic-primary text-white font-semibold text-sm flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Cabang
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-darkSurface rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft overflow-hidden">
+                    <div class="hidden md:block overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-150 dark:border-slate-800 text-xs text-slate-400 font-bold uppercase tracking-wider">
+                                    <th class="p-4">ID Cabang</th><th class="p-4">Nama Cabang / Gudang</th><th class="p-4">Lokasi Wilayah</th><th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gudang-desktop-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="gudang-mobile-cards" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+                </div>
+            </section>
+
+            <!-- PAGE: MASTER KATEGORI -->
+            <section id="tab-kategori" class="animate-fade-up space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black tracking-tight">Master Kategori Barang</h2>
+                        <p class="text-slate-400 text-sm">Pengelompokan barang inventarisasi.</p>
+                    </div>
+                    <button onclick="openKategoriForm()" class="btn-press self-start px-5 py-3 rounded-xl bg-dynamic-primary text-white font-semibold text-sm flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Kategori
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-darkSurface rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft overflow-hidden max-w-2xl">
+                    <div class="hidden md:block overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-150 dark:border-slate-800 text-xs text-slate-400 font-bold uppercase tracking-wider">
+                                    <th class="p-4">Nama Kategori</th><th class="p-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kategori-desktop-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="kategori-mobile-cards" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
+                </div>
+            </section>
+
+            <!-- PAGE: PENGATURAN & ABOUT -->
+            <section id="tab-settings" class="animate-fade-up space-y-8 hidden">
+                <div>
+                    <h2 class="text-2xl font-black tracking-tight">Pengaturan & Manajemen Data</h2>
+                    <p class="text-slate-400 text-sm">Kustomisasi brand, warna, export-import backup.</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <!-- Customization Settings -->
+                        <div class="bg-white dark:bg-darkSurface p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft space-y-4">
+                            <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="palette" class="w-5 h-5 text-orange-500"></i> Kustomisasi Identitas</h3>
+                            <div>
+                                <label class="block text-xs font-semibold mb-2">Nama Brand Aplikasi</label>
+                                <input type="text" id="cfg-app-name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none focus:ring-2 focus-ring-dynamic text-sm">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold mb-2">Pilih Warna Utama</label>
+                                    <div class="flex items-center gap-3">
+                                        <input type="color" id="cfg-theme-color" class="w-10 h-10 border-0 rounded-lg cursor-pointer bg-transparent">
+                                        <span id="cfg-theme-hex" class="text-xs font-bold font-mono">#ea580c</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold mb-2">Upload Logo (.png)</label>
+                                    <input type="file" id="cfg-logo-file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                                    <button onclick="document.getElementById('cfg-logo-file').click()" class="btn-press w-full py-2.5 px-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-850">Pilih Gambar</button>
+                                </div>
+                            </div>
+                            <button onclick="saveBrandSettings()" class="btn-press w-full py-3 rounded-xl bg-dynamic-primary text-white font-bold text-sm">Simpan Identitas</button>
+                        </div>
+
+                        <!-- Data Management -->
+                        <div class="bg-white dark:bg-darkSurface p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft space-y-4">
+                            <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="database" class="w-5 h-5 text-emerald-500"></i> Backup (Excel)</h3>
+                            <p class="text-xs text-slate-500">Simpan dan pulihkan transaksi mutasi.</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <button onclick="exportToExcel()" class="btn-press py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export</button>
+                                <div class="relative">
+                                    <input type="file" id="excel-import-file" accept=".xlsx, .xls" class="hidden" onchange="importFromExcel(event)">
+                                    <button onclick="document.getElementById('excel-import-file').click()" class="btn-press w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs flex items-center justify-center gap-2"><i data-lucide="upload" class="w-4 h-4"></i> Import</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Danger Zone -->
+                        <div class="bg-red-50 dark:bg-red-950/20 p-6 rounded-2xl border border-red-150 dark:border-red-900/40 space-y-3">
+                            <h3 class="font-bold text-base text-red-600 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> Zona Bahaya</h3>
+                            <p class="text-xs text-slate-500">Menghapus seluruh database aplikasi secara permanen.</p>
+                            <button onclick="openResetModal()" class="btn-press px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs">Reset Total Aplikasi</button>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="bg-white dark:bg-darkSurface p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft space-y-4">
+                            <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="info" class="w-5 h-5 text-orange-500"></i> Tentang Aplikasi</h3>
+                            <div class="text-sm space-y-2 text-slate-600 dark:text-slate-400">
+                                <p class="font-bold brand-name-text">MutasiHub</p>
+                                <p class="text-xs">Solusi pencatatan transfer logistik internal korporat offline.</p>
+                                <div class="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 rounded-xl text-xs text-amber-800 dark:text-amber-400 font-semibold leading-relaxed">
+                                    Anda bisa beli produk kami lainnya di sini: <br><a href="https://s.shopee.co.id/W2r0mi20e" target="_blank" class="underline hover:opacity-80 break-all">https://s.shopee.co.id/W2r0mi20e</a>.<br>Pastikan Anda tidak membeli ilegal selain di toko Bejaja Digital™.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-darkSurface p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-soft space-y-4">
+                            <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-500"></i> Privacy Policy & Keamanan Data</h3>
+                            <div class="text-xs text-slate-500 space-y-2">
+                                <p>Sistem ini beroperasi dengan teknologi <strong class="text-emerald-500">100% Offline-First</strong>. Seluruh basis data dienkapsulasi aman di peramban lokal perangkat Anda menggunakan IndexedDB.</p>
+                                <p>Tidak ada transmisi ke server cloud pihak ketiga. Privasi aset dan transaksi Anda mutlak.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 4. MOBILE BOTTOM NAV -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 glass-nav h-20 px-4 flex items-center justify-around z-30">
+            <button onclick="switchTab('dashboard')" class="mobile-bottom-btn flex flex-col items-center justify-center w-12 h-12 rounded-xl text-slate-400 transition-all" data-mob-btn="dashboard"><i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[9px] font-bold mt-1">Home</span></button>
+            <button onclick="switchTab('mutasi')" class="mobile-bottom-btn flex flex-col items-center justify-center w-12 h-12 rounded-xl text-slate-400 transition-all" data-mob-btn="mutasi"><i data-lucide="arrow-left-right" class="w-5 h-5"></i><span class="text-[9px] font-bold mt-1">Mutasi</span></button>
+            <button onclick="switchTab('barang')" class="mobile-bottom-btn flex flex-col items-center justify-center w-12 h-12 rounded-xl text-slate-400 transition-all" data-mob-btn="barang"><i data-lucide="boxes" class="w-5 h-5"></i><span class="text-[9px] font-bold mt-1">Barang</span></button>
+            <button onclick="switchTab('gudang')" class="mobile-bottom-btn flex flex-col items-center justify-center w-12 h-12 rounded-xl text-slate-400 transition-all" data-mob-btn="gudang"><i data-lucide="warehouse" class="w-5 h-5"></i><span class="text-[9px] font-bold mt-1">Cabang</span></button>
+            <button onclick="switchTab('settings')" class="mobile-bottom-btn flex flex-col items-center justify-center w-12 h-12 rounded-xl text-slate-400 transition-all" data-mob-btn="settings"><i data-lucide="settings" class="w-5 h-5"></i><span class="text-[9px] font-bold mt-1">Config</span></button>
+        </nav>
+    </main>
+
+    <!-- MASTER MODALS OVERLAYS (Z-INDEX 60, FULLY CLICKABLE WHEN OPEN) -->
+    
+    <!-- MODAL: MUTASI -->
+    <div id="modal-mutasi" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div onclick="closeModal('modal-mutasi')" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div id="sheet-mutasi" class="relative z-10 w-full md:max-w-xl bg-white dark:bg-darkSurface md:rounded-2xl rounded-t-3xl max-h-[90vh] md:max-h-[85vh] flex flex-col shadow-premium transform translate-y-full md:translate-y-0 md:scale-95 transition-transform duration-300 mt-auto md:mt-0">
+            <div id="cart-drag-handle" class="md:hidden w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-3 cursor-grab"></div>
+            <div class="px-6 pb-4 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-black text-lg" id="modal-mutasi-title">Dokumentasi Mutasi Baru</h3>
+                <button type="button" onclick="closeModal('modal-mutasi')" class="btn-press p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="form-mutasi" onsubmit="handleMutasiSubmit(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
+                <input type="hidden" id="mutasi-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">No. Dokumen</label><input type="text" id="mutasi-doc-no" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm font-semibold" placeholder="AUTO_GEN"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Tanggal</label><input type="date" id="mutasi-date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Dari Cabang/Gudang</label><select id="mutasi-source" required onchange="validateGudangOption()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold mb-1">Ke Tujuan</label><select id="mutasi-target" required onchange="validateGudangOption()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></select></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Barang</label><select id="mutasi-item" required onchange="updateEstimatedValueDisplay()" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></select></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Kuantitas (QTY)</label><input type="number" id="mutasi-qty" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></div>
+                    <div><label class="block text-xs font-semibold mb-1">Status</label><select id="mutasi-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm font-bold"><option value="Transit">Transit</option><option value="Diterima">Diterima (Selesai)</option></select></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Catatan</label><textarea id="mutasi-notes" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm" placeholder="Catatan opsional"></textarea></div>
+                <div class="p-3 bg-slate-50 dark:bg-darkBg rounded-xl flex justify-between items-center text-xs"><span>Estimasi Total Nilai Barang:</span><strong id="mutasi-est-price-display" class="text-sm text-emerald-500 font-bold">Rp 0</strong></div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeModal('modal-mutasi')" class="btn-press w-1/2 py-3 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-sm">Batal</button>
+                    <button type="submit" class="btn-press w-1/2 py-3 rounded-xl bg-dynamic-primary text-white font-bold text-sm">Simpan Berkas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: BARANG -->
+    <div id="modal-barang" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div onclick="closeModal('modal-barang')" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div id="sheet-barang" class="relative z-10 w-full md:max-w-md bg-white dark:bg-darkSurface md:rounded-2xl rounded-t-3xl flex flex-col shadow-premium transform translate-y-full md:translate-y-0 md:scale-95 transition-transform duration-300 mt-auto md:mt-0">
+            <div class="md:hidden w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-3 cursor-grab"></div>
+            <div class="px-6 pb-4 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-black text-lg" id="modal-barang-title">Detail Barang</h3>
+                <button type="button" onclick="closeModal('modal-barang')" class="btn-press p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="form-barang" onsubmit="handleBarangSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="barang-id">
+                <div><label class="block text-xs font-semibold mb-1">Kode Barang</label><input type="text" id="barang-code" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm font-mono" placeholder="PROD-001"></div>
+                <div><label class="block text-xs font-semibold mb-1">Nama Barang</label><input type="text" id="barang-name" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm" placeholder="Semen Tiga Roda"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold mb-1">Kategori</label><select id="barang-category" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></select></div>
+                    <div><label class="block text-xs font-semibold mb-1">Harga Satuan (Rp)</label><input type="number" id="barang-price" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm" placeholder="72000"></div>
+                </div>
+                <div><label class="block text-xs font-semibold mb-1">Kuantitas Awal</label><input type="number" id="barang-stock" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm" placeholder="100"></div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeModal('modal-barang')" class="btn-press w-1/2 py-3 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-sm">Batal</button>
+                    <button type="submit" class="btn-press w-1/2 py-3 rounded-xl bg-dynamic-primary text-white font-bold text-sm">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: GUDANG -->
+    <div id="modal-gudang" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div onclick="closeModal('modal-gudang')" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div id="sheet-gudang" class="relative z-10 w-full md:max-w-md bg-white dark:bg-darkSurface md:rounded-2xl rounded-t-3xl flex flex-col shadow-premium transform translate-y-full md:translate-y-0 md:scale-95 transition-transform duration-300 mt-auto md:mt-0">
+            <div class="md:hidden w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-3 cursor-grab"></div>
+            <div class="px-6 pb-4 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-black text-lg" id="modal-gudang-title">Detail Cabang/Gudang</h3>
+                <button type="button" onclick="closeModal('modal-gudang')" class="btn-press p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="form-gudang" onsubmit="handleGudangSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="gudang-id">
+                <div><label class="block text-xs font-semibold mb-1">Nama Cabang / Gudang</label><input type="text" id="gudang-name" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></div>
+                <div><label class="block text-xs font-semibold mb-1">Alamat / Wilayah</label><input type="text" id="gudang-location" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeModal('modal-gudang')" class="btn-press w-1/2 py-3 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-sm">Batal</button>
+                    <button type="submit" class="btn-press w-1/2 py-3 rounded-xl bg-dynamic-primary text-white font-bold text-sm">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: KATEGORI -->
+    <div id="modal-kategori" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div onclick="closeModal('modal-kategori')" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div id="sheet-kategori" class="relative z-10 w-full md:max-w-md bg-white dark:bg-darkSurface md:rounded-2xl rounded-t-3xl flex flex-col shadow-premium transform translate-y-full md:translate-y-0 md:scale-95 transition-transform duration-300 mt-auto md:mt-0">
+            <div class="md:hidden w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto my-3 cursor-grab"></div>
+            <div class="px-6 pb-4 border-b border-slate-150 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-black text-lg">Detail Kategori</h3>
+                <button type="button" onclick="closeModal('modal-kategori')" class="btn-press p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form id="form-kategori" onsubmit="handleKategoriSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="kategori-id">
+                <div><label class="block text-xs font-semibold mb-1">Nama Kategori</label><input type="text" id="kategori-name" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-darkBg focus:outline-none text-sm"></div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="closeModal('modal-kategori')" class="btn-press w-1/2 py-3 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-sm">Batal</button>
+                    <button type="submit" class="btn-press w-1/2 py-3 rounded-xl bg-dynamic-primary text-white font-bold text-sm">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: HAPUS -->
+    <div id="modal-confirm-delete" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div onclick="closeDeleteModal()" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div class="relative z-10 w-full md:max-w-sm bg-white dark:bg-darkSurface p-6 md:rounded-2xl rounded-t-3xl shadow-premium transform translate-y-full md:translate-y-0 transition-transform duration-300 text-center space-y-4 mt-auto md:mt-0">
+            <div class="w-14 h-14 bg-red-50 dark:bg-red-950/30 rounded-full flex items-center justify-center mx-auto text-red-500"><i data-lucide="trash-2" class="w-6 h-6"></i></div>
+            <div>
+                <h3 class="font-black text-lg">Konfirmasi Hapus</h3>
+                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Data yang dihapus tidak bisa dipulihkan.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeDeleteModal()" class="btn-press w-1/2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">Batal</button>
+                <button type="button" id="btn-confirm-delete" class="btn-press w-1/2 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Hapus Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: RESET TOTAL -->
+    <div id="modal-confirm-reset" class="fixed inset-0 z-[60] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div onclick="closeResetModal()" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div class="relative z-10 w-full md:max-w-sm bg-white dark:bg-darkSurface p-6 md:rounded-2xl rounded-t-3xl shadow-premium transform translate-y-full md:translate-y-0 transition-transform duration-300 text-center space-y-4 mt-auto md:mt-0">
+            <div class="w-14 h-14 bg-red-50 dark:bg-red-950/30 rounded-full flex items-center justify-center mx-auto text-red-500"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+            <div>
+                <h3 class="font-black text-lg text-red-600 dark:text-red-400">Reset Total Aplikasi?</h3>
+                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Semua database mutasi, barang, dan gudang di perangkat ini akan Dihapus Permanen!</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeResetModal()" class="btn-press w-1/2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">Batal</button>
+                <button type="button" onclick="executeResetApp()" class="btn-press w-1/2 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Ya, Hapus Semua</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT INTI APLIKASI -->
+    <script>
+        // FILE: source/assets/js/app.js START
+        let appConfig = { appName: 'MutasiHub', themeColor: '#ea580c', logoUrl: '' };
+        const DB_NAME = 'MutasiHubDB_Enterprise';
+        const DB_VERSION = 1;
+        let db = null;
+        let useLocalStorageFallback = false;
+        let localFallbackData = { branches: [], categories: [], items: [], mutations: [] };
+
+        function initFallbackData() {
+            try {
+                const stored = localStorage.getItem('mutasihub_fallback_db');
+                if (stored) {
+                    localFallbackData = JSON.parse(stored);
+                } else {
+                    localFallbackData.branches = [{ id: 1, name: 'Gudang Pusat Jakarta', location: 'Jakarta Utara' }, { id: 2, name: 'Cabang Surabaya', location: 'Rungkut, Surabaya' }];
+                    localFallbackData.categories = [{ id: 1, name: 'Bahan Konstruksi' }, { id: 2, name: 'Elektronik Instalasi' }];
+                    localFallbackData.items = [
+                        { id: 1, code: 'CMT-TGR50', name: 'Semen Tiga Roda 50kg', category: 'Bahan Konstruksi', price: 72000, stock: 450 },
+                        { id: 2, code: 'ELC-CBL30', name: 'Kabel Supreme NYM 2x1.5', category: 'Elektronik Instalasi', price: 345000, stock: 120 }
+                    ];
+                    localFallbackData.mutations = [
+                        { id: 1, docNo: 'TRF-2026-0001', date: '2026-05-10', source: 'Gudang Pusat Jakarta', target: 'Cabang Surabaya', itemCode: 'CMT-TGR50', itemName: 'Semen Tiga Roda 50kg', qty: 150, status: 'Diterima', price: 72000, totalValue: 10800000, notes: 'Armada Box Hino B 9182 CCX' }
+                    ];
+                    saveFallbackToStorage();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function saveFallbackToStorage() {
+            try { localStorage.setItem('mutasihub_fallback_db', JSON.stringify(localFallbackData)); } catch (e) { console.warn("Storage Full", e); }
+        }
+
+        function initDB() {
+            return new Promise((resolve) => {
+                let isResolved = false;
+                const timeoutProtection = setTimeout(() => {
+                    if (!isResolved) {
+                        isResolved = true;
+                        console.warn("IndexedDB Timeout. Menggunakan LocalStorage Fallback.");
+                        useLocalStorageFallback = true; initFallbackData(); resolve(null);
+                    }
+                }, 1000);
+
+                try {
+                    if (!window.indexedDB) throw new Error("IndexedDB Not Supported");
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    
+                    request.onupgradeneeded = function(e) {
+                        const dbInstance = e.target.result;
+                        if (!dbInstance.objectStoreNames.contains('branches')) dbInstance.createObjectStore('branches', { keyPath: 'id', autoIncrement: true });
+                        if (!dbInstance.objectStoreNames.contains('categories')) dbInstance.createObjectStore('categories', { keyPath: 'id', autoIncrement: true });
+                        if (!dbInstance.objectStoreNames.contains('items')) dbInstance.createObjectStore('items', { keyPath: 'id', autoIncrement: true });
+                        if (!dbInstance.objectStoreNames.contains('mutations')) dbInstance.createObjectStore('mutations', { keyPath: 'id', autoIncrement: true });
+                    };
+                    request.onsuccess = function(e) {
+                        if (isResolved) return; clearTimeout(timeoutProtection); isResolved = true;
+                        db = e.target.result; resolve(db);
+                    };
+                    request.onerror = function() {
+                        if (isResolved) return; clearTimeout(timeoutProtection); isResolved = true;
+                        useLocalStorageFallback = true; initFallbackData(); resolve(null);
+                    };
+                } catch (err) {
+                    if (isResolved) return; clearTimeout(timeoutProtection); isResolved = true;
+                    useLocalStorageFallback = true; initFallbackData(); resolve(null);
+                }
+            });
+        }
+
+        function getDBData(storeName) {
+            if (useLocalStorageFallback) return Promise.resolve(JSON.parse(JSON.stringify(localFallbackData[storeName] || [])));
+            return new Promise((resolve, reject) => {
+                try {
+                    const request = db.transaction(storeName, 'readonly').objectStore(storeName).getAll();
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = (e) => reject(e);
+                } catch (err) { reject(err); }
+            });
+        }
+
+        function saveDBData(storeName, data) {
+            if (useLocalStorageFallback) {
+                if (!data.id) {
+                    const maxId = localFallbackData[storeName].reduce((max, item) => item.id > max ? item.id : max, 0);
+                    data.id = maxId + 1;
+                }
+                const idx = localFallbackData[storeName].findIndex(item => item.id === data.id);
+                if (idx !== -1) localFallbackData[storeName][idx] = data; else localFallbackData[storeName].push(data);
+                saveFallbackToStorage(); return Promise.resolve(data.id);
+            }
+            return new Promise((resolve, reject) => {
+                try {
+                    // Cek kelengkapan id agar DB tidak crash
+                    if(data.id === undefined || data.id === null || data.id === "") { delete data.id; } 
+                    else { data.id = parseInt(data.id); }
+
+                    const request = db.transaction(storeName, 'readwrite').objectStore(storeName).put(data);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = (e) => reject(e);
+                } catch (err) { reject(err); }
+            });
+        }
+
+        function deleteDBData(storeName, id) {
+            if (useLocalStorageFallback) {
+                localFallbackData[storeName] = localFallbackData[storeName].filter(item => item.id !== id);
+                saveFallbackToStorage(); return Promise.resolve();
+            }
+            return new Promise((resolve, reject) => {
+                try {
+                    const request = db.transaction(storeName, 'readwrite').objectStore(storeName).delete(id);
+                    request.onsuccess = () => resolve();
+                    request.onerror = (e) => reject(e);
+                } catch (err) { reject(err); }
+            });
+        }
+
+        async function injectDummyDataIfEmpty() {
+            if (useLocalStorageFallback) return;
+            try {
+                const branches = await getDBData('branches');
+                if (branches.length === 0) {
+                    await saveDBData('branches', { name: 'Gudang Pusat Jakarta', location: 'Jakarta Utara' });
+                    await saveDBData('branches', { name: 'Cabang Surabaya', location: 'Rungkut, Surabaya' });
+                    await saveDBData('categories', { name: 'Bahan Konstruksi' });
+                    await saveDBData('categories', { name: 'Elektronik Instalasi' });
+                    await saveDBData('items', { code: 'CMT-TGR50', name: 'Semen Tiga Roda 50kg', category: 'Bahan Konstruksi', price: 72000, stock: 450 });
+                    await saveDBData('items', { code: 'ELC-CBL30', name: 'Kabel Supreme NYM', category: 'Elektronik Instalasi', price: 345000, stock: 120 });
+                    await saveDBData('mutations', { docNo: 'TRF-2026-0001', date: '2026-05-10', source: 'Gudang Pusat Jakarta', target: 'Cabang Surabaya', itemCode: 'CMT-TGR50', itemName: 'Semen Tiga Roda 50kg', qty: 150, status: 'Diterima', price: 72000, totalValue: 10800000, notes: 'Armada Box Hino B 9182 CCX' });
+                }
+            } catch (err) { console.warn(err); }
+        }
+
+        // Pemuatan Ikon yang Anti-Gagal
+        function safeCreateIcons() {
+            try {
+                if (typeof window !== 'undefined' && window.lucide && window.lucide.createIcons) {
+                    window.lucide.createIcons();
+                } else {
+                    setTimeout(safeCreateIcons, 250); 
+                }
+            } catch (err) { console.warn("Ikon Lucide tertunda", err); }
+        }
+
+        let currentTab = 'dashboard';
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('section[id^="tab-"]').forEach(sec => sec.classList.add('hidden'));
+            const targetSection = document.getElementById(`tab-${tabId}`);
+            if (targetSection) targetSection.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.getAttribute('data-tab') === tabId) {
+                    btn.classList.add('bg-dynamic-primary', 'text-white', 'shadow-md', 'shadow-orange-500/10');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'dark:text-slate-400', 'dark:hover:bg-slate-800');
+                } else {
+                    btn.classList.remove('bg-dynamic-primary', 'text-white', 'shadow-md', 'shadow-orange-500/10');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100', 'dark:text-slate-400', 'dark:hover:bg-slate-800');
+                }
+            });
+
+            document.querySelectorAll('.mobile-bottom-btn').forEach(btn => {
+                if (btn.getAttribute('data-mob-btn') === tabId) {
+                    btn.classList.add('text-dynamic-primary', 'scale-110');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('text-dynamic-primary', 'scale-110');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+
+            try {
+                if (tabId === 'dashboard') loadDashboardStats();
+                else if (tabId === 'mutasi') { loadMutations(); populateDropdowns(); }
+                else if (tabId === 'barang') loadBarang();
+                else if (tabId === 'gudang') loadGudang();
+                else if (tabId === 'kategori') loadKategori();
+                else if (tabId === 'settings') loadSettingsView();
+            } catch (e) { console.error("Error switching tab", e); }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-4 rounded-2xl shadow-premium border flex items-center gap-3 bg-white dark:bg-darkSurface animate-fade-up pointer-events-auto transition-all duration-300`;
+            let icon = type === 'success' ? 'check-circle' : 'alert-triangle';
+            let colorClass = type === 'success' ? 'text-emerald-500 border-emerald-100 dark:border-emerald-900/30' : 'text-red-500 border-red-100 dark:border-red-900/30';
+
+            toast.innerHTML = `<div class="${colorClass}"><i data-lucide="${icon}" class="w-5 h-5"></i></div>
+                               <div class="flex-1"><p class="text-xs font-bold leading-none">${message}</p></div>`;
+            container.appendChild(toast);
+            safeCreateIcons();
+
+            setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-[-10px]'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        let activityChart = null, statusChart = null;
+        async function loadDashboardStats() {
+            try {
+                const muts = await getDBData('mutations');
+                const items = await getDBData('items');
+                const branches = await getDBData('branches');
+
+                document.getElementById('stat-total-mutasi').innerText = muts.length;
+                document.getElementById('stat-transit-mutasi').innerText = muts.filter(m => m.status === 'Transit').length;
+                document.getElementById('stat-total-barang').innerText = items.length;
+                document.getElementById('stat-total-gudang').innerText = branches.length;
+
+                renderDashboardCharts(muts);
+            } catch (err) { console.error(err); }
+        }
+
+        function renderDashboardCharts(muts) {
+            try {
+                if (typeof Chart === 'undefined') { setTimeout(() => renderDashboardCharts(muts), 500); return; }
+                if (activityChart) activityChart.destroy();
+                if (statusChart) statusChart.destroy();
+
+                const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() || '#ea580c';
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                const monthlyCounts = Array(12).fill(0);
+                
+                muts.forEach(m => { const d = new Date(m.date); if (d.getFullYear() === 2026) monthlyCounts[d.getMonth()]++; });
+
+                const ctxActivity = document.getElementById('chart-mutasi-aktivitas').getContext('2d');
+                activityChart = new Chart(ctxActivity, { type: 'line', data: { labels: months, datasets: [{ data: monthlyCounts, borderColor: primaryColor, backgroundColor: 'rgba(234, 88, 12, 0.1)', fill: true, tension: 0.4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+
+                const totalTransit = muts.filter(m => m.status === 'Transit').length;
+                const totalSelesai = muts.filter(m => m.status === 'Diterima').length;
+                const ctxStatus = document.getElementById('chart-mutasi-status').getContext('2d');
+                statusChart = new Chart(ctxStatus, { type: 'doughnut', data: { labels: ['Transit', 'Diterima'], datasets: [{ data: [totalTransit, totalSelesai], backgroundColor: ['#f59e0b', '#10b981'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%' } });
+            } catch (err) { console.warn("Grafik ditunda", err); }
+        }
+
+        let mutasiSearchQuery = ''; let mutasiPage = 1; const mutasiLimit = 5;
+        function debounceMutasiSearch() { clearTimeout(window.mutasiSearchTimer); window.mutasiSearchTimer = setTimeout(() => { mutasiSearchQuery = document.getElementById('mutasi-search').value.toLowerCase(); mutasiPage = 1; loadMutations(); }, 350); }
+
+        async function loadMutations() {
+            try {
+                let muts = await getDBData('mutations');
+                const statusFilter = document.getElementById('filter-mutasi-status').value, sourceFilter = document.getElementById('filter-gudang-asal').value;
+
+                if (statusFilter) muts = muts.filter(m => m.status === statusFilter);
+                if (sourceFilter) muts = muts.filter(m => m.source === sourceFilter);
+                if (mutasiSearchQuery) muts = muts.filter(m => m.docNo.toLowerCase().includes(mutasiSearchQuery) || m.itemName.toLowerCase().includes(mutasiSearchQuery));
+
+                muts.sort((a,b) => new Date(b.date) - new Date(a.date));
+                const totalPages = Math.ceil(muts.length / mutasiLimit) || 1;
+                const paginatedMuts = muts.slice((mutasiPage - 1) * mutasiLimit, mutasiPage * mutasiLimit);
+
+                document.getElementById('mutasi-page-info').innerText = `Halaman ${mutasiPage} dari ${totalPages}`;
+                const dBody = document.getElementById('mutasi-desktop-tbody'), mCards = document.getElementById('mutasi-mobile-cards'), emptyState = document.getElementById('mutasi-empty-state');
+                dBody.innerHTML = ''; mCards.innerHTML = '';
+
+                if (paginatedMuts.length === 0) { emptyState.classList.remove('hidden'); return; } else emptyState.classList.add('hidden');
+
+                paginatedMuts.forEach(m => {
+                    const totalValueFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(m.totalValue || 0);
+                    const statusBadge = m.status === 'Transit' ? `<span class="px-2.5 py-1 text-[10px] font-black uppercase rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/20 dark:text-amber-400">Transit</span>` : `<span class="px-2.5 py-1 text-[10px] font-black uppercase rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/20 dark:text-emerald-400">Diterima</span>`;
+
+                    dBody.innerHTML += `<tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-all">
+                            <td class="p-4 font-bold font-mono">${m.docNo}</td><td class="p-4">${formatDate(m.date)}</td>
+                            <td class="p-4"><div class="font-semibold">${m.itemName}</div><div class="text-[11px] text-slate-450">${m.itemCode}</div></td>
+                            <td class="p-4 text-xs font-semibold"><span class="text-rose-500 block">Dari: ${m.source}</span><span class="text-emerald-500 block">Ke: ${m.target}</span></td>
+                            <td class="p-4 text-center font-bold">${m.qty} pcs</td><td class="p-4 font-bold text-emerald-500">${totalValueFmt}</td>
+                            <td class="p-4 text-center">${statusBadge}</td>
+                            <td class="p-4 text-center"><div class="flex justify-center gap-2">
+                                ${m.status === 'Transit' ? `<button onclick="confirmSelesaiMutasi(${m.id})" class="btn-press p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check" class="w-4 h-4"></i></button>` : ''}
+                                <button onclick="editMutation(${m.id})" class="btn-press p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                                <button onclick="requestDelete('mutations', ${m.id}, loadMutations)" class="btn-press p-1.5 rounded-lg bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div></td>
+                        </tr>`;
+
+                    mCards.innerHTML += `<div class="p-5 space-y-3">
+                            <div class="flex justify-between items-start"><div><span class="text-xs font-mono font-black bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">${m.docNo}</span><div class="text-xs text-slate-450 mt-1">${formatDate(m.date)}</div></div>${statusBadge}</div>
+                            <div class="text-sm font-bold">${m.itemName}</div>
+                            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-darkBg/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                                <div><div class="text-[10px] text-slate-400 uppercase">Dari</div><div class="font-bold text-rose-500 truncate">${m.source}</div></div>
+                                <div><div class="text-[10px] text-slate-400 uppercase">Ke</div><div class="font-bold text-emerald-500 truncate">${m.target}</div></div>
+                            </div>
+                            <div class="flex justify-between items-center text-xs pt-1">
+                                <div><strong class="text-sm text-emerald-500 font-extrabold">${totalValueFmt}</strong></div>
+                                <div class="flex items-center gap-2">
+                                    ${m.status === 'Transit' ? `<button onclick="confirmSelesaiMutasi(${m.id})" class="btn-press px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-[10px]">Terima</button>` : ''}
+                                    <button onclick="editMutation(${m.id})" class="btn-press p-2 rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="requestDelete('mutations', ${m.id}, loadMutations)" class="btn-press p-2 rounded-xl bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+                safeCreateIcons();
+            } catch (err) { console.error(err); }
+        }
+
+        function prevMutasiPage() { if (mutasiPage > 1) { mutasiPage--; loadMutations(); } }
+        async function nextMutasiPage() { const muts = await getDBData('mutations'); if (mutasiPage < Math.ceil(muts.length / mutasiLimit)) { mutasiPage++; loadMutations(); } }
+
+        async function populateDropdowns() {
+            try {
+                const bSelect = document.getElementById('filter-gudang-asal');
+                const branches = await getDBData('branches'); const items = await getDBData('items');
+
+                bSelect.innerHTML = '<option value="">Asal: Semua</option>';
+                const src = document.getElementById('mutasi-source'), tgt = document.getElementById('mutasi-target'), itemSel = document.getElementById('mutasi-item');
+                src.innerHTML = ''; tgt.innerHTML = ''; itemSel.innerHTML = '';
+
+                branches.forEach(b => { bSelect.innerHTML += `<option value="${b.name}">${b.name}</option>`; src.innerHTML += `<option value="${b.name}">${b.name}</option>`; tgt.innerHTML += `<option value="${b.name}">${b.name}</option>`; });
+                items.forEach(i => { itemSel.innerHTML += `<option value="${i.code}">${i.name} (${i.code})</option>`; });
+
+                validateGudangOption(); updateEstimatedValueDisplay();
+            } catch (err) { console.error(err); }
+        }
+
+        function validateGudangOption() {
+            const src = document.getElementById('mutasi-source'), tgt = document.getElementById('mutasi-target');
+            if (src.value && tgt.value && src.value === tgt.value) tgt.setCustomValidity("Asal & Tujuan sama!"); else tgt.setCustomValidity("");
+        }
+
+        async function updateEstimatedValueDisplay() {
+            try {
+                const itemCode = document.getElementById('mutasi-item').value, qty = parseInt(document.getElementById('mutasi-qty').value) || 0;
+                const items = await getDBData('items'); const selectedItem = items.find(i => i.code === itemCode);
+                const total = selectedItem ? selectedItem.price * qty : 0;
+                document.getElementById('mutasi-est-price-display').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(total);
+            } catch (err) {}
+        }
+        document.getElementById('mutasi-qty').addEventListener('input', updateEstimatedValueDisplay);
+
+        async function handleMutasiSubmit(e) {
+            e.preventDefault();
+            try {
+                const idStr = document.getElementById('mutasi-id').value;
+                const docNo = document.getElementById('mutasi-doc-no').value || `TRF-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+                const itemCode = document.getElementById('mutasi-item').value;
+                const qty = parseInt(document.getElementById('mutasi-qty').value) || 0;
+                const status = document.getElementById('mutasi-status').value;
+                
+                if(!itemCode) { showToast('Pilih barang terlebih dahulu!', 'error'); return; }
+                if(qty <= 0) { showToast('Kuantitas wajib diisi!', 'error'); return; }
+
+                const items = await getDBData('items');
+                const activeItem = items.find(i => i.code === itemCode);
+                if(!activeItem) { showToast('Barang tidak terdaftar!', 'error'); return; }
+                
+                const payload = {
+                    docNo, date: document.getElementById('mutasi-date').value, source: document.getElementById('mutasi-source').value, target: document.getElementById('mutasi-target').value,
+                    itemCode, itemName: activeItem.name, qty, status, price: activeItem.price, totalValue: activeItem.price * qty, notes: document.getElementById('mutasi-notes').value
+                };
+                
+                if (idStr && idStr.trim() !== '') { payload.id = idStr; }
+
+                await saveDBData('mutations', payload);
+                if (status === 'Diterima' && activeItem) { activeItem.stock = Math.max(0, activeItem.stock - qty); await saveDBData('items', activeItem); }
+
+                closeModal('modal-mutasi'); showToast('Mutasi tersimpan!'); loadMutations(); localStorage.removeItem('form-mutasi-state');
+            } catch (err) { showToast('Gagal menyimpan mutasi!', 'error'); console.error(err); }
+        }
+
+        async function confirmSelesaiMutasi(id) {
+            try {
+                const muts = await getDBData('mutations'); const targetMut = muts.find(m => m.id === id);
+                if (targetMut) {
+                    targetMut.status = 'Diterima';
+                    const items = await getDBData('items'); const targetItem = items.find(i => i.code === targetMut.itemCode);
+                    if (targetItem) { targetItem.stock = Math.max(0, targetItem.stock - targetMut.qty); await saveDBData('items', targetItem); }
+                    await saveDBData('mutations', targetMut); showToast('Status mutasi selesai!'); loadMutations();
+                }
+            } catch (err) {}
+        }
+
+        async function editMutation(id) {
+            try {
+                const muts = await getDBData('mutations'); const targetMut = muts.find(m => m.id === id);
+                if (targetMut) {
+                    document.getElementById('mutasi-id').value = targetMut.id; document.getElementById('mutasi-doc-no').value = targetMut.docNo; document.getElementById('mutasi-date').value = targetMut.date;
+                    await populateDropdowns();
+                    document.getElementById('mutasi-source').value = targetMut.source; document.getElementById('mutasi-target').value = targetMut.target; document.getElementById('mutasi-item').value = targetMut.itemCode; document.getElementById('mutasi-qty').value = targetMut.qty; document.getElementById('mutasi-status').value = targetMut.status; document.getElementById('mutasi-notes').value = targetMut.notes;
+                    openModal('modal-mutasi', 'Edit Mutasi Barang'); updateEstimatedValueDisplay();
+                }
+            } catch (err) {}
+        }
+
+        function openMutationForm() {
+            document.getElementById('form-mutasi').reset(); document.getElementById('mutasi-id').value = '';
+            document.getElementById('mutasi-doc-no').value = `TRF-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+            document.getElementById('mutasi-date').value = new Date().toISOString().split('T')[0];
+            populateDropdowns(); openModal('modal-mutasi', 'Buat Mutasi Baru');
+        }
+
+        let barangSearchQuery = '';
+        function debounceBarangSearch() { clearTimeout(window.barangSearchTimer); window.barangSearchTimer = setTimeout(() => { barangSearchQuery = document.getElementById('barang-search').value.toLowerCase(); loadBarang(); }, 350); }
+
+        async function loadBarang() {
+            try {
+                let items = await getDBData('items');
+                const catFilter = document.getElementById('filter-barang-kategori').value;
+                const cats = await getDBData('categories');
+                const filterEl = document.getElementById('filter-barang-kategori'), formCatEl = document.getElementById('barang-category');
+                
+                const prevFilter = filterEl.value; filterEl.innerHTML = '<option value="">Semua Kategori</option>'; formCatEl.innerHTML = '';
+                cats.forEach(c => { filterEl.innerHTML += `<option value="${c.name}">${c.name}</option>`; formCatEl.innerHTML += `<option value="${c.name}">${c.name}</option>`; });
+                filterEl.value = prevFilter;
+
+                if (catFilter) items = items.filter(i => i.category === catFilter);
+                if (barangSearchQuery) items = items.filter(i => i.name.toLowerCase().includes(barangSearchQuery) || i.code.toLowerCase().includes(barangSearchQuery));
+
+                const dt = document.getElementById('barang-desktop-tbody'), mc = document.getElementById('barang-mobile-cards'), emptyState = document.getElementById('barang-empty-state');
+                dt.innerHTML = ''; mc.innerHTML = '';
+                if(items.length === 0) emptyState.classList.remove('hidden'); else emptyState.classList.add('hidden');
+
+                items.forEach(i => {
+                    const rp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(i.price || 0);
+                    dt.innerHTML += `<tr class="hover:bg-slate-50/50 dark:hover:bg-slate-850/20">
+                        <td class="p-4 font-bold font-mono text-xs">${i.code}</td><td class="p-4 font-semibold">${i.name}</td>
+                        <td class="p-4 text-xs font-semibold">${i.category}</td><td class="p-4 text-right font-semibold text-emerald-500">${rp}</td>
+                        <td class="p-4 text-center font-bold">${i.stock}</td>
+                        <td class="p-4 text-center"><div class="flex justify-center gap-2"><button onclick="editBarang(${i.id})" class="btn-press p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button onclick="requestDelete('items', ${i.id}, loadBarang)" class="btn-press p-1.5 bg-red-50 text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
+                    </tr>`;
+                    mc.innerHTML += `<div class="p-5 space-y-2">
+                        <div class="flex justify-between items-center"><span class="text-xs font-mono bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-bold">${i.code}</span><span class="text-xs font-semibold">${i.category}</span></div>
+                        <div class="text-sm font-bold">${i.name}</div>
+                        <div class="flex justify-between items-center text-xs pt-2"><div>Stok Global: <strong>${i.stock}</strong></div><div class="font-bold text-emerald-500">${rp}</div></div>
+                        <div class="flex justify-end gap-2 pt-2 border-t border-slate-50 mt-2"><button onclick="editBarang(${i.id})" class="btn-press px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-bold">Edit</button><button onclick="requestDelete('items', ${i.id}, loadBarang)" class="btn-press px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-bold">Hapus</button></div>
+                    </div>`;
+                });
+                safeCreateIcons();
+            } catch (err) { console.error(err); }
+        }
+
+        async function handleBarangSubmit(e) {
+            e.preventDefault();
+            try {
+                const idStr = document.getElementById('barang-id').value;
+                const payload = { code: document.getElementById('barang-code').value, name: document.getElementById('barang-name').value, category: document.getElementById('barang-category').value, price: parseInt(document.getElementById('barang-price').value) || 0, stock: parseInt(document.getElementById('barang-stock').value) || 0 };
+                if (idStr && idStr.trim() !== '') { payload.id = idStr; }
+                await saveDBData('items', payload); closeModal('modal-barang'); showToast('Barang tersimpan!'); loadBarang();
+            } catch (err) {}
+        }
+
+        async function editBarang(id) {
+            try { const item = (await getDBData('items')).find(i => i.id === id); if (item) { document.getElementById('barang-id').value = item.id; document.getElementById('barang-code').value = item.code; document.getElementById('barang-name').value = item.name; document.getElementById('barang-category').value = item.category; document.getElementById('barang-price').value = item.price; document.getElementById('barang-stock').value = item.stock; openModal('modal-barang', 'Edit Informasi Barang'); } } catch (err) {}
+        }
+        function openBarangForm() { document.getElementById('form-barang').reset(); document.getElementById('barang-id').value = ''; openModal('modal-barang', 'Tambah Barang Baru'); }
+
+        async function loadGudang() {
+            try {
+                const branches = await getDBData('branches');
+                const dt = document.getElementById('gudang-desktop-tbody'), mc = document.getElementById('gudang-mobile-cards');
+                dt.innerHTML = ''; mc.innerHTML = '';
+                branches.forEach(b => {
+                    dt.innerHTML += `<tr class="hover:bg-slate-50/50 dark:hover:bg-slate-850/20"><td class="p-4 font-mono font-bold text-xs">${b.id}</td><td class="p-4 font-bold">${b.name}</td><td class="p-4 text-slate-500 font-semibold">${b.location}</td><td class="p-4 text-center"><div class="flex justify-center gap-2"><button onclick="editGudang(${b.id})" class="btn-press p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button onclick="requestDelete('branches', ${b.id}, loadGudang)" class="btn-press p-1.5 bg-red-50 text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td></tr>`;
+                    mc.innerHTML += `<div class="p-5 space-y-2"><div class="flex justify-between"><span class="text-xs font-mono font-bold text-slate-400">ID: ${b.id}</span></div><div class="text-sm font-bold">${b.name}</div><div class="text-xs text-slate-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${b.location}</div><div class="flex justify-end gap-2 border-t border-slate-50 mt-2 pt-2"><button onclick="editGudang(${b.id})" class="btn-press px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-bold">Edit</button><button onclick="requestDelete('branches', ${b.id}, loadGudang)" class="btn-press px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-bold">Hapus</button></div></div>`;
+                });
+                safeCreateIcons();
+            } catch (err) {}
+        }
+        async function handleGudangSubmit(e) { e.preventDefault(); try { const idStr = document.getElementById('gudang-id').value, payload = { name: document.getElementById('gudang-name').value, location: document.getElementById('gudang-location').value }; if (idStr && idStr.trim() !== '') { payload.id = idStr; } await saveDBData('branches', payload); closeModal('modal-gudang'); showToast('Gudang tersimpan!'); loadGudang(); } catch (err) {} }
+        async function editGudang(id) { try { const b = (await getDBData('branches')).find(item => item.id === id); if (b) { document.getElementById('gudang-id').value = b.id; document.getElementById('gudang-name').value = b.name; document.getElementById('gudang-location').value = b.location; openModal('modal-gudang', 'Edit Cabang/Gudang'); } } catch (err) {} }
+        function openGudangForm() { document.getElementById('form-gudang').reset(); document.getElementById('gudang-id').value = ''; openModal('modal-gudang', 'Tambah Cabang Baru'); }
+
+        async function loadKategori() {
+            try {
+                const cats = await getDBData('categories');
+                const dt = document.getElementById('kategori-desktop-tbody'), mc = document.getElementById('kategori-mobile-cards');
+                dt.innerHTML = ''; mc.innerHTML = '';
+                cats.forEach(c => {
+                    dt.innerHTML += `<tr class="hover:bg-slate-50/50 dark:hover:bg-slate-850/20"><td class="p-4 font-semibold">${c.name}</td><td class="p-4 text-center"><div class="flex justify-center gap-2"><button onclick="editKategori(${c.id})" class="btn-press p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button onclick="requestDelete('categories', ${c.id}, loadKategori)" class="btn-press p-1.5 bg-red-50 text-red-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td></tr>`;
+                    mc.innerHTML += `<div class="p-4 flex justify-between items-center"><div class="text-sm font-bold">${c.name}</div><div class="flex gap-2"><button onclick="editKategori(${c.id})" class="btn-press px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-bold">Edit</button><button onclick="requestDelete('categories', ${c.id}, loadKategori)" class="btn-press px-2.5 py-1 bg-red-50 text-red-600 rounded-xl text-xs font-bold">Hapus</button></div></div>`;
+                });
+                safeCreateIcons();
+            } catch (err) {}
+        }
+        async function handleKategoriSubmit(e) { e.preventDefault(); try { const idStr = document.getElementById('kategori-id').value, payload = { name: document.getElementById('kategori-name').value }; if (idStr && idStr.trim() !== '') { payload.id = idStr; } await saveDBData('categories', payload); closeModal('modal-kategori'); showToast('Kategori disimpan!'); loadKategori(); } catch (err) {} }
+        async function editKategori(id) { try { const c = (await getDBData('categories')).find(item => item.id === id); if (c) { document.getElementById('kategori-id').value = c.id; document.getElementById('kategori-name').value = c.name; openModal('modal-kategori', 'Edit Kategori'); } } catch (err) {} }
+        function openKategoriForm() { document.getElementById('form-kategori').reset(); document.getElementById('kategori-id').value = ''; openModal('modal-kategori', 'Tambah Kategori Baru'); }
+
+        let deleteCallback = null, deleteTargetId = null, deleteTargetStore = null;
+        function requestDelete(storeName, id, callback) {
+            deleteTargetStore = storeName; deleteTargetId = id; deleteCallback = callback;
+            const overlay = document.getElementById('modal-confirm-delete');
+            overlay.classList.remove('pointer-events-none', 'opacity-0'); 
+            overlay.querySelector('.relative').classList.remove('translate-y-full'); 
+            overlay.querySelector('.relative').classList.add('translate-y-0');
+            document.getElementById('btn-confirm-delete').onclick = executeDelete;
+        }
+
+        async function executeDelete() {
+            try { if (deleteTargetStore && deleteTargetId) { await deleteDBData(deleteTargetStore, deleteTargetId); showToast('Data berhasil dihapus!'); if (deleteCallback) deleteCallback(); closeDeleteModal(); } } catch (err) { showToast('Gagal hapus!', 'error'); }
+        }
+
+        function closeDeleteModal() {
+            const overlay = document.getElementById('modal-confirm-delete'), content = overlay.querySelector('.relative');
+            content.classList.add('translate-y-full'); content.classList.remove('translate-y-0');
+            setTimeout(() => overlay.classList.add('pointer-events-none', 'opacity-0'), 300);
+        }
+
+        function openModal(id, titleText = '') {
+            const modal = document.getElementById(id), body = modal.querySelector('.relative');
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            if(body){ body.classList.remove('translate-y-full', 'scale-95'); body.classList.add('translate-y-0', 'scale-100'); }
+            if (titleText) { const titleEl = modal.querySelector('h3'); if (titleEl) titleEl.innerText = titleText; }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id), body = modal.querySelector('.relative');
+            if(body){ body.classList.remove('translate-y-0', 'scale-100'); body.classList.add('translate-y-full', 'scale-95'); }
+            setTimeout(() => modal.classList.add('pointer-events-none', 'opacity-0'), 300);
+        }
+
+        function openResetModal() {
+            const overlay = document.getElementById('modal-confirm-reset'), content = overlay.querySelector('.relative');
+            overlay.classList.remove('pointer-events-none', 'opacity-0'); content.classList.remove('translate-y-full'); content.classList.add('translate-y-0');
+        }
+
+        function closeResetModal() {
+            const overlay = document.getElementById('modal-confirm-reset'), content = overlay.querySelector('.relative');
+            content.classList.add('translate-y-full'); content.classList.remove('translate-y-0');
+            setTimeout(() => overlay.classList.add('pointer-events-none', 'opacity-0'), 300);
+        }
+
+        async function executeResetApp() {
+            try {
+                if (useLocalStorageFallback) {
+                    localStorage.removeItem('mutasihub_fallback_db'); showToast('Reset tuntas! Memulai ulang...'); setTimeout(() => window.location.reload(), 1000); return;
+                }
+                if(db) db.close();
+                const req = indexedDB.deleteDatabase(DB_NAME);
+                req.onsuccess = function() { localStorage.removeItem('mutasihub_fallback_db'); showToast('Reset tuntas! Memulai ulang...'); setTimeout(() => window.location.reload(), 1000); };
+                req.onerror = req.onblocked = function() { localStorage.clear(); window.location.reload(); };
+            } catch (e) { localStorage.clear(); window.location.reload(); }
+        }
+
+        function loadSettingsView() { document.getElementById('cfg-app-name').value = appConfig.appName; document.getElementById('cfg-theme-color').value = appConfig.themeColor; document.getElementById('cfg-theme-hex').innerText = appConfig.themeColor.toUpperCase(); }
+
+        function saveBrandSettings() {
+            appConfig.appName = document.getElementById('cfg-app-name').value || 'MutasiHub'; appConfig.themeColor = document.getElementById('cfg-theme-color').value || '#ea580c';
+            localStorage.setItem('mutasihub_brand_config', JSON.stringify(appConfig)); applyBrandChanges(); showToast('Identitas diperbarui!');
+        }
+
+        function applyBrandChanges() {
+            document.querySelectorAll('.brand-name-text').forEach(el => el.innerText = appConfig.appName);
+            const deskName = document.getElementById('brand-name-desktop'); if (deskName) deskName.innerText = appConfig.appName;
+            document.documentElement.style.setProperty('--color-primary', appConfig.themeColor);
+            
+            const metaTheme = document.getElementById('meta-theme-color');
+            if (metaTheme) metaTheme.setAttribute('content', appConfig.themeColor);
+            
+            const hexLbl = document.getElementById('cfg-theme-hex'); if(hexLbl) hexLbl.innerText = appConfig.themeColor.toUpperCase();
+
+            const deskLogo = document.getElementById('brand-logo-desktop'), deskIcon = document.getElementById('brand-icon-desktop');
+            if (appConfig.logoUrl) { if (deskLogo) { deskLogo.src = appConfig.logoUrl; deskLogo.classList.remove('hidden'); } if (deskIcon) deskIcon.classList.add('hidden'); } 
+            else { if (deskLogo) deskLogo.classList.add('hidden'); if (deskIcon) deskIcon.classList.remove('hidden'); }
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (file) { const reader = new FileReader(); reader.onload = function(evt) { appConfig.logoUrl = evt.target.result; showToast('Logo diunggah!'); }; reader.readAsDataURL(file); }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.contains('dark');
+            const newTheme = isDark ? 'light' : 'dark';
+            const lucideIcon = newTheme === 'dark' ? 'sun' : 'moon';
+
+            if (newTheme === 'light') { 
+                html.classList.remove('dark'); html.classList.add('light'); 
+            } else { 
+                html.classList.remove('light'); html.classList.add('dark'); 
+            }
+            localStorage.setItem('theme', newTheme); 
+
+            // Directly swap DOM outer HTML to force icon refresh
+            const deskIcon = document.getElementById('dark-mode-icon-desk');
+            if (deskIcon) deskIcon.outerHTML = `<i id="dark-mode-icon-desk" data-lucide="${lucideIcon}" class="w-4 h-4"></i>`;
+            
+            const mobIcon = document.getElementById('dark-mode-icon-mob');
+            if (mobIcon) mobIcon.outerHTML = `<i id="dark-mode-icon-mob" data-lucide="${lucideIcon}" class="w-4 h-4 text-amber-500"></i>`;
+            
+            safeCreateIcons();
+        }
+
+        document.getElementById('form-mutasi').addEventListener('input', () => {
+            const formState = { date: document.getElementById('mutasi-date').value, source: document.getElementById('mutasi-source').value, target: document.getElementById('mutasi-target').value, item: document.getElementById('mutasi-item').value, qty: document.getElementById('mutasi-qty').value, status: document.getElementById('mutasi-status').value, notes: document.getElementById('mutasi-notes').value };
+            localStorage.setItem('form-mutasi-state', JSON.stringify(formState));
+        });
+
+        function loadSavedFormState() {
+            const saved = localStorage.getItem('form-mutasi-state');
+            if (saved) { try { const parsed = JSON.parse(saved); document.getElementById('mutasi-date').value = parsed.date || ''; document.getElementById('mutasi-qty').value = parsed.qty || ''; document.getElementById('mutasi-notes').value = parsed.notes || ''; } catch (e) {} }
+        }
+
+        function formatDate(dateStr) { if (!dateStr) return ''; const d = new Date(dateStr); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; }
+
+        let touchStartX = 0, touchEndX = 0; const drawerContent = document.getElementById('drawer-content');
+        drawerContent.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive: true});
+        drawerContent.addEventListener('touchend', e => { touchEndX = e.changedTouches[0].screenX; if (touchStartX - touchEndX > 70) toggleMobileDrawer(false); }, {passive: true});
+
+        function toggleMobileDrawer(open) {
+            const drawer = document.getElementById('mobile-drawer'), content = document.getElementById('drawer-content');
+            if (open) { drawer.classList.remove('pointer-events-none', 'opacity-0'); content.classList.remove('-translate-x-full'); content.classList.add('translate-x-0'); } 
+            else { content.classList.remove('translate-x-0'); content.classList.add('-translate-x-full'); setTimeout(() => drawer.classList.add('pointer-events-none', 'opacity-0'), 300); }
+        }
+
+        let dragStartY = 0, currentDragTranslate = 0; const dragHandle = document.getElementById('cart-drag-handle'), sheetMutasi = document.getElementById('sheet-mutasi');
+        dragHandle.addEventListener('touchstart', (e) => { dragStartY = e.touches[0].clientY; sheetMutasi.style.transition = 'none'; }, {passive: true});
+        dragHandle.addEventListener('touchmove', (e) => { const diff = e.touches[0].clientY - dragStartY; if (diff > 0) { currentDragTranslate = diff; sheetMutasi.style.transform = `translateY(${diff}px)`; } }, {passive: true});
+        dragHandle.addEventListener('touchend', () => { sheetMutasi.style.transition = 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)'; if (currentDragTranslate > 150) closeModal('modal-mutasi'); else sheetMutasi.style.transform = 'translateY(0)'; currentDragTranslate = 0; }, {passive: true});
+
+        async function exportToExcel() {
+            try {
+                const muts = await getDBData('mutations'), items = await getDBData('items'), branches = await getDBData('branches');
+                const mutsFormatted = muts.map(m => ({ 'No. Dokumen': m.docNo, 'Tanggal Kirim': formatDate(m.date), 'Asal': m.source, 'Tujuan': m.target, 'Kode Barang': m.itemCode, 'Nama Barang': m.itemName, 'QTY': m.qty, 'Harga Satuan': new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(m.price || 0), 'Total Estimasi Nilai': new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(m.totalValue || 0), 'Status': m.status, 'Catatan': m.notes || '' }));
+                const itemsFormatted = items.map(i => ({ 'Kode Barang': i.code, 'Nama Barang': i.name, 'Kategori': i.category, 'Harga Satuan': new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(i.price || 0), 'Stok Global': i.stock }));
+                const branchesFormatted = branches.map(b => ({ 'ID': b.id, 'Nama Cabang': b.name, 'Wilayah': b.location }));
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mutsFormatted), "Mutasi Barang");
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(itemsFormatted), "Katalog Produk");
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(branchesFormatted), "Cabang & Gudang");
+                XLSX.writeFile(wb, `Backup_MutasiHub_2026.xlsx`); showToast('Database Excel diekspor!');
+            } catch (err) { showToast('Gagal ekspor excel!', 'error'); }
+        }
+
+        async function importFromExcel(e) {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async function(evt) {
+                try {
+                    const workbook = XLSX.read(evt.target.result, { type: 'binary' });
+                    if (workbook.SheetNames.includes("Mutasi Barang")) {
+                        const rows = XLSX.utils.sheet_to_json(workbook.Sheets["Mutasi Barang"]);
+                        for (let r of rows) {
+                            const priceClean = r['Harga Satuan'] ? parseInt(String(r['Harga Satuan']).replace(/[^0-9]/g, '')) : 0, totalClean = r['Total Estimasi Nilai'] ? parseInt(String(r['Total Estimasi Nilai']).replace(/[^0-9]/g, '')) : 0;
+                            let cleanDate = new Date().toISOString().split('T')[0];
+                            if (r['Tanggal Kirim']) { const parts = r['Tanggal Kirim'].split('/'); if (parts.length === 3) cleanDate = `${parts[2]}-${parts[1]}-${parts[0]}`; }
+                            await saveDBData('mutations', { docNo: r['No. Dokumen'] || '', date: cleanDate, source: r['Asal'] || '', target: r['Tujuan'] || '', itemCode: r['Kode Barang'] || '', itemName: r['Nama Barang'] || '', qty: parseInt(r['QTY']) || 0, price: priceClean, totalValue: totalClean, status: r['Status'] || 'Transit', notes: r['Catatan'] || '' });
+                        }
+                    }
+                    showToast('Excel sukses diimpor!'); loadDashboardStats(); switchTab('dashboard');
+                } catch (err) { showToast('Gagal proses Excel!', 'error'); }
+            };
+            reader.readAsBinaryString(file);
+        }
+
+        window.onload = async function() {
+            const savedConfig = localStorage.getItem('mutasihub_brand_config');
+            if (savedConfig) { try { appConfig = JSON.parse(savedConfig); } catch (e) {} }
+            applyBrandChanges();
+
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.className = savedTheme;
+            const lucideIcon = savedTheme === 'dark' ? 'sun' : 'moon';
+            
+            const deskIcon = document.getElementById('dark-mode-icon-desk');
+            if (deskIcon) deskIcon.outerHTML = `<i id="dark-mode-icon-desk" data-lucide="${lucideIcon}" class="w-4 h-4"></i>`;
+            
+            const mobIcon = document.getElementById('dark-mode-icon-mob');
+            if (mobIcon) mobIcon.outerHTML = `<i id="dark-mode-icon-mob" data-lucide="${lucideIcon}" class="w-4 h-4 text-amber-500"></i>`;
+
+            await initDB(); 
+            await injectDummyDataIfEmpty();
+            
+            switchTab('dashboard');
+            loadSavedFormState();
+            safeCreateIcons();
+
+            if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+        }
+        // FILE: source/assets/js/app.js END
+    </script>
+</body>
+</html>
